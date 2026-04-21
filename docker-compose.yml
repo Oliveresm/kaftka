@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  kafka:
+    image: apache/kafka:latest
+    container_name: kafka-server
+    ports:
+      - "9092:9092"
+    environment:
+      # 1. Identificador único de este servidor dentro del clúster (como su número de empleado).
+      KAFKA_NODE_ID: 1
+      # 2. Modo KRaft: Le dice que haga el trabajo pesado de guardar datos (broker) y el trabajo administrativo (controller).
+      KAFKA_PROCESS_ROLES: broker,controller
+      # 3. Canales de entrada físicos. Escucha a los clientes (Python) por el 9092, y tráfico interno por el 9093.
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      # 4. DIRECCIÓN DE RETORNO: Esta es la IP que Kafka le da a tu código para que sepa a dónde mandar la información.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # 5. Define cuál de los canales configurados arriba es exclusivo para las labores administrativas del clúster.
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # 6. Seguridad: Le dice que tanto los clientes como los controladores se comunican en texto plano (PLAINTEXT, sin certificados SSL).
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      # 7. Votaciones KRaft: Le indica que el nodo 1 (en el puerto 9093) es el encargado de tomar las decisiones del sistema.
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      # --- CONFIGURACIONES PARA EVITAR ERRORES EN ENTRONO LOCAL (DE 1 SOLO SERVIDOR) ---
+      # 8. Le dice a Kafka que solo guarde 1 copia (sin respaldos en otros servidores) de los "Offsets" (el progreso de los consumidores).
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # 9. Le dice que guarde solo 1 copia del registro de estado de las transacciones internas.
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      # 10. Exige que al menos 1 servidor confirme que guardó la información para considerarla segura (como solo tienes un servidor, debe ser 1).
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafka_data:/bitnami/kafka
+
+volumes:
+  kafka_data:
